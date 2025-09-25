@@ -27,24 +27,32 @@
 #endif
 
 typedef struct {
-#ifdef _MSC_VER
+#if defined(_MSC_VER)
     volatile LONG lock;
+#elif defined(__GNUC__) || defined(__clang__)
+    int lock;
 #else
     atomic_int lock;
 #endif
 } spnlck;
 
 static inline void spnlck_init(spnlck* l) {
-#ifdef _MSC_VER
+#if defined(_MSC_VER)
     l->lock = 0;
+#elif defined(__GNUC__) || defined(__clang__)
+    __atomic_store_n(&l->lock, 0, __ATOMIC_RELAXED);
 #else
     atomic_store(&l->lock, 0);
 #endif
 }
 
 static inline bool spnlck_try_acquire(spnlck* l) {
-#ifdef _MSC_VER
+#if defined(_MSC_VER)
     return InterlockedCompareExchange(&l->lock, 1, 0) == 0;
+#elif defined(__GNUC__) || defined(__clang__)
+    int expected = 0;
+    return __atomic_compare_exchange_n(&l->lock, &expected, 1,
+        false, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED);
 #else
     int expected = 0;
     return atomic_compare_exchange_strong(&l->lock, &expected, 1);
@@ -54,8 +62,10 @@ static inline bool spnlck_try_acquire(spnlck* l) {
 static inline void spnlck_acquire(spnlck* l) {
     while (!spnlck_try_acquire(l))
         while (
-#ifdef _MSC_VER
+#if defined(_MSC_VER)
             l->lock
+#elif defined(__GNUC__) || defined(__clang__)
+            __atomic_load_n(&l->lock, __ATOMIC_RELAXED)
 #else
             atomic_load(&l->lock)
 #endif
@@ -63,8 +73,10 @@ static inline void spnlck_acquire(spnlck* l) {
 }
 
 static inline void spnlck_release(spnlck* l) {
-#ifdef _MSC_VER
+#if defined(_MSC_VER)
     InterlockedExchange(&l->lock, 0);
+#elif defined(__GNUC__) || defined(__clang__)
+    __atomic_store_n(&l->lock, 0, __ATOMIC_RELEASE);
 #else
     atomic_store(&l->lock, 0);
 #endif
