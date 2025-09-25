@@ -1,0 +1,21 @@
+﻿{
+  "configurations": [
+    {
+      "name": "x64-Debug",
+      "generator": "Ninja",
+      "configurationType": "Debug",
+      "inheritEnvironments": [ "msvc_x64_x64" ],
+      "buildRoot": "${projectDir}\\out\\build\\${name}",
+      "installRoot": "${projectDir}\\out\\install\\${name}",
+      "cmakeCommandArgs": "",
+      "buildCommandArgs": "",
+      "ctestCommandArgs": ""
+    },
+    {
+      "name": "x86-Android",
+      "cacheRoot": "C:/Users/Wing/Documents/C++/spnlck/build/Release_x86",
+      "inheritEnvironments": [ "linux_x86" ],
+      "cacheGenerationCommand": "android-cmake-cfg Release x86"
+    }
+  ]
+}
